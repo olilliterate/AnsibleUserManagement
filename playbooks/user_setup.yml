@@ -8,6 +8,13 @@
   tasks:
     - name: Create users and set SSH keys
       ansible.builtin.include_tasks:
-        file: /home/service/AnsibleUserManagement/tasks/setup_users.yml
-
+        file: ../tasks/create_users_setup_ssh.yml
       loop: "{{ users }}"
+
+    - name: Configure passwordless sudo
+      ansible.builtin.include_tasks:
+        file: ../tasks/configure_sudo.yml
+        apply:
+          tags: sudo
+      loop: "{{ users }}"
+      tags: sudo

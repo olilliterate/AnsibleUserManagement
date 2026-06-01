@@ -1,16 +1,17 @@
 users:
   - username: Alice
-    group: sudo
+    sudo: false
     ssh_key: 821jddadf
   - username: Bob
-    group: sudo
+    sudo: true
     ssh_key: 821jddadf
 
   - username: Claire
-    group: sudo
+    sudo: true
     ssh_key: 821jddadf
 
   - username: Daniel
     ssh_key: 821jddadf
+
   - username: Eleanor
     ssh_key: 821jddadf
