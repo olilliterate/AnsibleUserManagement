@@ -1,0 +1,11 @@
+- name: Create users
+  ansible.builtin.include_tasks:
+    file: ../tasks/create_users.yml
+
+- name: Add SSH keys
+  ansible.builtin.include_tasks:
+    file: ../tasks/add_ssh.yml
+
+- name: Configure passwordless sudo
+  ansible.builtin.include_tasks:
+    file: ../tasks/configure_sudo.yml

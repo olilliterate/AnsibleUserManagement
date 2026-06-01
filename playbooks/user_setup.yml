@@ -3,18 +3,10 @@
   become: true
 
   vars_files:
-    - ../vars/example_users.yml
+    - ../vars/users.yml
 
   tasks:
     - name: Create users and set SSH keys
       ansible.builtin.include_tasks:
-        file: ../tasks/create_users_setup_ssh.yml
+        file: ../tasks/complete_user_setup.yml
       loop: "{{ users }}"
-
-    - name: Configure passwordless sudo
-      ansible.builtin.include_tasks:
-        file: ../tasks/configure_sudo.yml
-        apply:
-          tags: sudo
-      loop: "{{ users }}"
-      tags: sudo
