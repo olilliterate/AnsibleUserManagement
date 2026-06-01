@@ -3,11 +3,10 @@
   become: true
 
   vars_files:
-    - ../vars/example_users.yml
+    - ../vars/users.yml
 
   tasks:
     - name: Create users and set SSH keys
       ansible.builtin.include_tasks:
-        file: /home/service/AnsibleUserManagement/tasks/setup_users.yml
-
+        file: ../tasks/complete_user_setup.yml
       loop: "{{ users }}"

@@ -1,0 +1,19 @@
+- name: Apply passwordless sudo
+  ansible.builtin.copy:
+  # Allows the user to run all commands as any user without a password
+    content: "{{ item.username }} ALL=(ALL) NOPASSWD: ALL\n"
+    # Separate location to avoid breaking sudo
+    dest: "/etc/sudoers.d/{{ item.username }}"
+    validate: visudo -cf %s
+    # Standard mode for sudoers
+    mode: "0440"
+    # Prevents user modifying own sudo roles
+    owner: root
+    group: root
+  when: item.sudo | default(false)
+
+- name: Revoke passwordless sudo
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/{{ item.username }}"
+    state: absent
+  when: not (item.sudo | default(false))
