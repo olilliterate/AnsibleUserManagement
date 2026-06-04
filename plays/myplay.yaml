@@ -6,3 +6,6 @@
     - name: Deploy cloud config
       ansible.builtin.include_tasks:
         file: ../tasks/deploy_cc.yaml
+    - name: Deploy VM
+      ansible.builtin.include_tasks:
+        file: ../tasks/deploy_vm.yaml
