@@ -1,0 +1,5 @@
+- name: Create a Deployment of the CC file from reading it
+  kubernetes.core.k8s:
+    state: present
+    src: ../vm_cc.yaml
+    namespace: fitp-dev-ns
