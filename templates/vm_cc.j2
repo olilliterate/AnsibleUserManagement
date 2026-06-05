@@ -57,7 +57,7 @@ stringData:
       - gnupg
 
     users:
-      {% for user in item.user %}
+{% for user in item.user %}
         - name: {{ user.name }}
           lock_passwd: true 
           gecos: Ser Vice
@@ -65,10 +65,10 @@ stringData:
           groups: [ users, sudo, docker ]
           sudo: ALL=(ALL) NOPASSWD:ALL 
           ssh_authorized_keys: 
-            {% for key in user.ssh_keys %}
+{% for key in user.ssh_keys %}
               - {{ key }}
-              {% endfor %}
-        {% endfor %}
+{% endfor %}
+{% endfor %}
 
     ssh_pwauth: false
 
