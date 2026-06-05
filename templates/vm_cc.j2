@@ -57,29 +57,31 @@ stringData:
       - gnupg
 
     users:
-      - name: {{ item.user.name }}
-        lock_passwd: true 
-        gecos: Ser Vice
-        shell: /bin/bash
-        groups: [ users, sudo, docker ]
-        sudo: ALL=(ALL) NOPASSWD:ALL 
-        ssh_authorized_keys: 
-          {% for key in item.user.ssh_keys %}
-            - {{ key }}
-            {% endfor %}
+      {% for user in item.user %}
+        - name: {{ user.name }}
+          lock_passwd: true 
+          gecos: Ser Vice
+          shell: /bin/bash
+          groups: [ users, sudo, docker ]
+          sudo: ALL=(ALL) NOPASSWD:ALL 
+          ssh_authorized_keys: 
+            {% for key in user.ssh_keys %}
+              - {{ key }}
+              {% endfor %}
+        {% endfor %}
 
     ssh_pwauth: false
 
     write_files:
-      - path: /home/{{ item.user.name }}/.ansible.cfg
-        owner: {{ item.user.name }}:{{ item.user.name }}
+      - path: /home/{{ item.user[0].name }}/.ansible.cfg
+        owner: {{ item.user[0].name }}:{{ item.user[0].name }}
         permissions: '0600'
         defer: true
         content: |
           [defaults]
-          vault_password_file=/home/{{ item.user.name }}/.ansible/vault-password
-      - path: /home/{{ item.user.name }}/.ansible/vault-password
-        owner: {{ item.user.name }}:{{ item.user.name }}
+          vault_password_file=/home/{{ item.user[0].name }}/.ansible/vault-password
+      - path: /home/{{ item.user[0].name }}/.ansible/vault-password
+        owner: {{ item.user[0].name }}:{{ item.user[0].name }}
         permissions: '0700'
         defer: true
         content: |
@@ -87,8 +89,8 @@ stringData:
           VAULT_ID=$1
           if [[ -z $VAULT_ID ]]; then VAULT_ID=one; fi
           vault kv get -address=https://vault.arc.ucl.ac.uk -field=ansible_vault_password_${VAULT_ID} /secret/tenant/ion-dri/service-account
-      - path: /home/{{ item.user.name }}/.bashrc
-        owner: {{ item.user.name }}:{{ item.user.name }}
+      - path: /home/{{ item.user[0].name }}/.bashrc
+        owner: {{ item.user[0].name }}:{{ item.user[0].name }}
         permissions: '0600'
         defer: true
         append: true
@@ -99,7 +101,7 @@ stringData:
     runcmd:
       - [systemctl, enable, --now, qemu-guest-agent.service]
       # ansible
-      - [su, -c, 'pip install ansible --user --break-system-package', {{ item.user.name }}]
+      - [su, -c, 'pip install ansible --user --break-system-package', {{ item.user[0].name }}]
       # kubectl 1.34 for condenser (Harvester Version: v1.33.5, k3s v1.35.0)
       - curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key | sudo gpg --dearmor -o /usr/share/keyrings/kubernetes-archive-keyring.gpg
       - echo 'deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
