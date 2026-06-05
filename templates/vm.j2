@@ -2,19 +2,16 @@ apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
   annotations:
-    
-    harvesterhci.io/volumeClaimTemplates: '[{"metadata":{"name":"{{ item.vm_name }}-rootdisk"},"spec":{"accessModes":["ReadWriteMany"],"resources":{"requests":{"storage":"{{ item.volume_size }}"}},"storageClassName":"longhorn-image-9szp5","volumeMode":"Block"}}]'
-
-
+    harvesterhci.io/volumeClaimTemplates: '[{"metadata":{"name":"{{ item.vm_name }}-rootdisk","annotations":{"harvesterhci.io/imageId":"harvester-public/image-9szp5","terraform-provider-harvester-auto-delete":"true"}},"spec":{"accessModes":["ReadWriteMany"],"resources":{"requests":{"storage":"{{ item.volume_size }}"}},"storageClassName":"longhorn-image-9szp5","volumeMode":"Block"}}]'
   name: {{ item.vm_name }}
-  namespace: fitp-dev-ns
+  namespace: {{ k8s_namespace }}
 spec:
   runStrategy: RerunOnFailure
   template:
     spec:
       domain:
         cpu:
-          cores: 4
+          cores: {{ item.cpu_cores }}
         devices:
           disks:
             - bootOrder: 1
@@ -31,18 +28,18 @@ spec:
         machine:
           type: q35
         memory:
-          guest: 8092Mi
+          guest: {{ item.memory_guest }}
         resources:
           limits:
-            cpu: '4'
-            memory: 8Gi
+            cpu: '{{ item.cpu_limits }}'
+            memory: {{ item.memory_limits }}
           requests:
-            cpu: 500m
-            memory: 4Gi
-      hostname: {{ item.vm_name }}
+            cpu: {{ item.cpu_requests }}
+            memory: {{ item.memory_requests }}
+      hostname: {{ item.hostname }}
       networks:
         - multus:
-            networkName: fitp-dev-ns/default
+            networkName: {{ k8s_namespace }}/default
           name: nic-1
       volumes:
         - name: rootdisk
