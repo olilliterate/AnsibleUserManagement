@@ -2,8 +2,8 @@ apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
   annotations:
-    harvesterhci.io/volumeClaimTemplates: '[{"metadata":{"name":"{{ item.vm_name }}-rootdisk","annotations":{"harvesterhci.io/imageId":"harvester-public/image-9szp5","terraform-provider-harvester-auto-delete":"true"}},"spec":{"accessModes":["ReadWriteMany"],"resources":{"requests":{"storage":"{{ item.volume_size }}"}},"storageClassName":"longhorn-image-9szp5","volumeMode":"Block"}}]'
-  name: {{ item.vm_name }}
+    harvesterhci.io/volumeClaimTemplates: '[{"metadata":{"name":"{{ item.hostname }}-rootdisk","annotations":{"harvesterhci.io/imageId":"harvester-public/image-{{ item.image.code }}","terraform-provider-harvester-auto-delete":"true"}},"spec":{"accessModes":["ReadWriteMany"],"resources":{"requests":{"storage":"{{ item.machine_values.volume_size }}"}},"storageClassName":"longhorn-image-{{ item.image.code }}","volumeMode":"Block"}}]'
+  name: {{ item.hostname }}
   namespace: {{ k8s_namespace }}
 spec:
   runStrategy: RerunOnFailure
@@ -11,7 +11,7 @@ spec:
     spec:
       domain:
         cpu:
-          cores: {{ item.cpu_cores }}
+          cores: {{ item.machine_values.cpu }}
         devices:
           disks:
             - bootOrder: 1
@@ -28,14 +28,14 @@ spec:
         machine:
           type: q35
         memory:
-          guest: {{ item.memory_guest }}
+          guest: {{ item.machine_values.memory * 1024 }}Mi
         resources:
           limits:
-            cpu: '{{ item.cpu_limits }}'
-            memory: {{ item.memory_limits }}
+            cpu: '{{ item.machine_values.cpu }}'
+            memory: {{ item.machine_values.memory + 0.1 }}Gi
           requests:
-            cpu: {{ item.cpu_requests }}
-            memory: {{ item.memory_requests }}
+            cpu: 500m
+            memory: {{ item.machine_values.memory / 2 }}Gi
       hostname: {{ item.hostname }}
       networks:
         - multus:
@@ -44,10 +44,10 @@ spec:
       volumes:
         - name: rootdisk
           persistentVolumeClaim:
-            claimName: {{ item.vm_name }}-rootdisk
+            claimName: {{ item.hostname }}-rootdisk
         - name: cloudconfigdisk
           cloudInitNoCloud:
             secretRef:
-              name: "{{ item.vm_name }}-cloudconfig"
+              name: "{{ item.hostname }}-cloudconfig"
             networkDataSecretRef:
-              name: "{{ item.vm_name }}-cloudconfig"
+              name: "{{ item.hostname }}-cloudconfig"

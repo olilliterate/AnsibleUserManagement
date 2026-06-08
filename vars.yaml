@@ -2,26 +2,21 @@ k8s_namespace: fitp-dev-ns
 
 vms:
   - # Identity
-    vm_name: demo-duncan
     hostname: demo-duncan
-    OS_version: ubuntu
-    codename: resolute
+    image:
+      OS_version: ubuntu
+      code: 9szp5
+      OS_codename: resolute
 
     # Network
     vm_ip: 10.134.54.10
     gateway: 10.134.54.1
-    nameserver: 10.134.54.1
 
     # Compute
-    cpu_cores: 4
-    cpu_requests: 500m
-    cpu_limits: 4
-    memory_guest: 8092Mi
-    memory_requests: 4Gi
-    memory_limits: 8Gi
-
-    # Storage
-    volume_size: 20Gi
+    machine_values:
+      cpu: 4
+      memory: 8
+      volume_size: 20Gi
 
     # Access
     user:

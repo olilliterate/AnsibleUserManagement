@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ item.vm_name }}-cloudconfig
+  name: {{ item.hostname }}-cloudconfig
 type: Opaque
 
 stringData:
@@ -16,22 +16,22 @@ stringData:
       preserve_sources_list: false
       sources_list: |
         Types: deb
-        URIs: http://archive.{{ item.OS_version }}.com/{{ item.OS_version }}/
-        Suites: {{ item.codename }} {{ item.codename }}-updates {{ item.codename }}-backports
+        URIs: http://archive.{{ item.image.OS_version }}.com/{{ item.image.OS_version }}/
+        Suites: {{ item.image.OS_codename }} {{ item.image.OS_codename }}-updates {{ item.image.OS_codename }}-backports
         Components: main universe restricted multiverse
-        Signed-By: /usr/share/keyrings/{{ item.OS_version }}-archive-keyring.gpg
+        Signed-By: /usr/share/keyrings/{{ item.image.OS_version }}-archive-keyring.gpg
 
         Types: deb-src
-        URIs: http://archive.{{ item.OS_version }}.com/{{ item.OS_version }}/
-        Suites: {{ item.codename }} {{ item.codename }}-updates {{ item.codename }}-backports
+        URIs: http://archive.{{ item.image.OS_version }}.com/{{ item.image.OS_version }}/
+        Suites: {{ item.image.OS_codename }} {{ item.image.OS_codename }}-updates {{ item.image.OS_codename }}-backports
         Components: main universe restricted multiverse
-        Signed-By: /usr/share/keyrings/{{ item.OS_version }}-archive-keyring.gpg
+        Signed-By: /usr/share/keyrings/{{ item.image.OS_version }}-archive-keyring.gpg
 
         Types: deb
-        URIs: http://security.{{ item.OS_version }}.com/{{ item.OS_version }}/
-        Suites: {{ item.codename }}-security
+        URIs: http://security.{{ item.image.OS_version }}.com/{{ item.image.OS_version }}/
+        Suites: {{ item.image.OS_codename }}-security
         Components: main universe restricted multiverse
-        Signed-By: /usr/share/keyrings/{{ item.OS_version }}-archive-keyring.gpg
+        Signed-By: /usr/share/keyrings/{{ item.image.OS_version }}-archive-keyring.gpg
       conf: |
         APT {
           Get {
@@ -109,8 +109,8 @@ stringData:
       - wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
       - echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
       # docker
-      - curl -fsSL https://download.docker.com/linux/{{ item.OS_version }}/gpg -o /usr/share/keyrings/docker.asc
-      - echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker.asc] https://download.docker.com/linux/{{ item.OS_version }} $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list
+      - curl -fsSL https://download.docker.com/linux/{{ item.image.OS_version }}/gpg -o /usr/share/keyrings/docker.asc
+      - echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker.asc] https://download.docker.com/linux/{{ item.image.OS_version }} $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list
       # - install kubectl, terraform, vault, docker
       - apt update && apt install -y kubectl terraform vault docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
       - [systemctl, enable, --now, docker]
@@ -129,5 +129,5 @@ stringData:
           - to: default
             via: {{ item.gateway }}
         nameservers:
-          addresses: [{{ item.nameserver }}]
+          addresses: [{{ item.gateway }}]
 
