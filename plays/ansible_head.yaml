@@ -1,0 +1,43 @@
+- name: Provision Ansible head
+  hosts: localhost
+  connection: local
+  vars_files: ../vars.yaml
+  
+  tasks:
+    - name: Deploy cloud config
+      ansible.builtin.include_tasks:
+        file: ../tasks/deploy_cc.yaml
+      loop: "{{ vms }}"
+
+    - name: Deploy VM
+      ansible.builtin.include_tasks:
+        file: ../tasks/deploy_vm.yaml
+      loop: "{{ vms }}"
+
+    - name: Add Ansible head to inventory
+      ansible.builtin.add_host:
+        name: "{{ vms[0].vm_ip}}"
+        groups: ansible_head
+        ansible_user: service
+        ansible_ssh_common_args: '-o ProxyJump=condenser -o StrictHostKeyChecking=no'
+
+
+- name: Configure Ansible head
+  hosts: ansible_head
+  gather_facts: false
+  vars_files: ../vars.yaml
+
+  tasks:
+    - name: Wait for VM to boot & cloud-init to finish
+      ansible.builtin.wait_for_connection:
+        timeout: 600
+
+    - name: Copy playbook two to ansible head
+      ansible.builtin.copy:
+        src: ./playbooktwo.yaml
+        dest: /home/service
+
+    - name: Execute playbook two from ansible head
+      ansible.builtin.command: 
+        chdir: /home/service
+        cmd: /home/service/.local/bin/ansible-playbook playbooktwo.yaml
