@@ -1,5 +1,0 @@
-- name: Create a Deployment of the CC file from reading it
-  kubernetes.core.k8s:
-    state: present
-    template: '../templates/vm_cc.j2'
-    namespace: fitp-dev-ns
