@@ -2,6 +2,10 @@
   hosts: localhost
   connection: local
   vars_files: ../vars/head_vars.yaml
+
+# Change to proper key management approach in production env
+  vars:
+    ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
   
   tasks:
     - name: Deploy cloud config
@@ -19,25 +23,48 @@
         name: "{{ vms[0].vm_ip}}"
         groups: ansible_head
         ansible_user: service
-        ansible_ssh_common_args: '-o ProxyJump=condenser -o StrictHostKeyChecking=no'
+        ansible_ssh_common_args: '-o ProxyJump=condenser -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
 
 
 - name: Configure Ansible head
   hosts: ansible_head
   gather_facts: false
-  vars_files: ../vars.yaml
 
   tasks:
-    - name: Wait for VM to boot & cloud-init to finish
+    - name: Wait for SSH to become available
       ansible.builtin.wait_for_connection:
         timeout: 600
 
-    - name: Copy playbook two to ansible head
+    - name: Create directories on ansible head
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+      loop:
+        - /home/service/plays
+        - /home/service/vars
+        - /home/service/templates
+        - /home/service/.kube
+
+    - name: Copy playbook files to ansible head
       ansible.builtin.copy:
-        src: ./provision_workstations.yaml
-        dest: /home/service
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+      loop:
+        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/plays/provision_workstations.yaml
+          dest: /home/service/plays/provision_workstations.yaml
+        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/vars/workstation_vars.yaml
+          dest: /home/service/vars/workstation_vars.yaml
+        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/templates/workstation_cc.j2
+          dest: /home/service/templates/workstation_cc.j2
+        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/templates/workstation.j2
+          dest: /home/service/templates/workstation.j2
+        - src: ~/.kube/config
+          dest: /home/service/.kube/config
+        
+    - name: Wait for cloud-init to finish
+      ansible.builtin.command: cloud-init status --wait
 
     - name: Execute playbook two from ansible head
       ansible.builtin.command: 
-        chdir: /home/service
+        chdir: /home/service/plays
         cmd: /home/service/.local/bin/ansible-playbook provision_workstations.yaml
