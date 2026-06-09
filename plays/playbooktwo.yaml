@@ -1,0 +1,20 @@
+- name: Provision static resources
+  hosts: localhost
+  connection: local
+  vars_files: ../vars/workstation_vars.yaml
+  
+  tasks:
+    - name: Generate SSH keys for the ansible head
+      community.crypto.openssh_keypair:
+        path: "{{ ssh_path }}id_ansible"
+      register: key_status
+
+    - name: Deploy cloud config
+      ansible.builtin.include_tasks:
+        file: ../tasks/deploy_cc.yaml
+      loop: "{{ workstations }}"
+
+    - name: Deploy VM
+      ansible.builtin.include_tasks:
+        file: ../tasks/deploy_vm.yaml
+      loop: "{{ workstations }}"
