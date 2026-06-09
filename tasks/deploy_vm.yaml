@@ -1,5 +1,0 @@
-- name: Provision a static VM by reading it from a file
-  kubernetes.core.k8s:
-    state: present
-    template: '../templates/vm.j2'
-    namespace: fitp-dev-ns
