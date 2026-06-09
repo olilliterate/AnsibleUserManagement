@@ -91,6 +91,7 @@ stringData:
       - [systemctl, enable, --now, qemu-guest-agent.service]
       # ansible
       - [su, -c, 'pip install ansible --user --break-system-package', {{ item.user[0].name }}]
+      - [su, -c, 'pip install kubernetes --user --break-system-package', {{ item.user[0].name }}]
       # kubectl 1.34 for condenser (Harvester Version: v1.33.5, k3s v1.35.0)
       - curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key | sudo gpg --dearmor -o /usr/share/keyrings/kubernetes-archive-keyring.gpg
       - echo 'deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
