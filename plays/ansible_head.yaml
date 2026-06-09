@@ -1,7 +1,7 @@
 - name: Provision Ansible head
   hosts: localhost
   connection: local
-  vars_files: ../vars.yaml
+  vars_files: ../vars/head_vars.yaml
   
   tasks:
     - name: Deploy cloud config
@@ -34,10 +34,10 @@
 
     - name: Copy playbook two to ansible head
       ansible.builtin.copy:
-        src: ./playbooktwo.yaml
+        src: ./provision_workstations.yaml
         dest: /home/service
 
     - name: Execute playbook two from ansible head
       ansible.builtin.command: 
         chdir: /home/service
-        cmd: /home/service/.local/bin/ansible-playbook playbooktwo.yaml
+        cmd: /home/service/.local/bin/ansible-playbook provision_workstations.yaml
