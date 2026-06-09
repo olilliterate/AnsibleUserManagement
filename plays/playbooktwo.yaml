@@ -10,11 +10,15 @@
       register: key_status
 
     - name: Deploy cloud config
-      ansible.builtin.include_tasks:
-        file: ../tasks/deploy_cc.yaml
+      kubernetes.core.k8s:
+        state: present
+        template: '../templates/workstation_cc.j2'
+        namespace: "{{ k8s_namespace }}"
       loop: "{{ workstations }}"
 
     - name: Deploy VM
-      ansible.builtin.include_tasks:
-        file: ../tasks/deploy_vm.yaml
+      kubernetes.core.k8s:
+        state: present
+        template: '../templates/workstation.j2'
+        namespace: "{{ k8s_namespace }}"
       loop: "{{ workstations }}"
