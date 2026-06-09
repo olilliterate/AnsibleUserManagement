@@ -2,10 +2,6 @@
   hosts: localhost
   connection: local
   vars_files: ../vars/head_vars.yaml
-
-# Change to proper key management approach in production env
-  vars:
-    ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
   
   tasks:
     - name: Deploy cloud config
@@ -35,36 +31,46 @@
       ansible.builtin.wait_for_connection:
         timeout: 600
 
-    - name: Create directories on ansible head
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: directory
-      loop:
-        - /home/service/plays
-        - /home/service/vars
-        - /home/service/templates
-        - /home/service/.kube
-
-    - name: Copy playbook files to ansible head
-      ansible.builtin.copy:
-        src: "{{ item.src }}"
-        dest: "{{ item.dest }}"
-      loop:
-        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/plays/provision_workstations.yaml
-          dest: /home/service/plays/provision_workstations.yaml
-        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/vars/workstation_vars.yaml
-          dest: /home/service/vars/workstation_vars.yaml
-        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/templates/workstation_cc.j2
-          dest: /home/service/templates/workstation_cc.j2
-        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/templates/workstation.j2
-          dest: /home/service/templates/workstation.j2
-        - src: ~/.kube/config
-          dest: /home/service/.kube/config
-        
     - name: Wait for cloud-init to finish
       ansible.builtin.command: cloud-init status --wait
 
+    - name: Copy kubeconfig
+      ansible.builtin.file:
+        path: /home/service/.kube
+        state: directory
+
+    - name: Copy kubeconfig file
+      ansible.builtin.copy:
+        src: ~/.kube/config
+        dest: /home/service/.kube/config
+
+    - name: Retrieve deploy key from cluster
+      ansible.builtin.command:
+        cmd: kubectl get secret github-deploy-key -n fitp-dev-ns -o jsonpath='{.data.ssh-privatekey}'
+      register: deploy_key_b64
+
+    - name: Create .ssh directory
+      ansible.builtin.file:
+        path: /home/service/.ssh
+        state: directory
+        mode: '0700'
+
+    - name: Save deploy key
+      ansible.builtin.copy:
+        content: "{{ deploy_key_b64.stdout | b64decode }}"
+        dest: /home/service/.ssh/deploy_key
+        mode: '0600'
+
+    - name: Add GitHub to known hosts
+      ansible.builtin.shell: ssh-keyscan github.com >> /home/service/.ssh/known_hosts
+
+    - name: Clone the repo
+      ansible.builtin.git:
+        repo: git@github.com:UCL-ARC/fitp-ansible-management.git
+        dest: /home/service/fitp-ansible-management
+        key_file: /home/service/.ssh/deploy_key
+
     - name: Execute playbook two from ansible head
       ansible.builtin.command: 
-        chdir: /home/service/plays
+        chdir: /home/service/fitp-ansible-management/plays
         cmd: /home/service/.local/bin/ansible-playbook provision_workstations.yaml
