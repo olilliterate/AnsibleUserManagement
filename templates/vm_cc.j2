@@ -79,16 +79,6 @@ stringData:
         defer: true
         content: |
           [defaults]
-          vault_password_file=/home/{{ item.user[0].name }}/.ansible/vault-password
-      - path: /home/{{ item.user[0].name }}/.ansible/vault-password
-        owner: {{ item.user[0].name }}:{{ item.user[0].name }}
-        permissions: '0700'
-        defer: true
-        content: |
-          #! /bin/bash
-          VAULT_ID=$1
-          if [[ -z $VAULT_ID ]]; then VAULT_ID=one; fi
-          vault kv get -address=https://vault.arc.ucl.ac.uk -field=ansible_vault_password_${VAULT_ID} /secret/tenant/ion-dri/service-account
       - path: /home/{{ item.user[0].name }}/.bashrc
         owner: {{ item.user[0].name }}:{{ item.user[0].name }}
         permissions: '0600'
@@ -96,7 +86,6 @@ stringData:
         append: true
         content: |
           export PATH=$HOME/.local/bin:$PATH
-          export ANSIBLE_VAULT_IDENTITY_LIST=one@$HOME/.ansible/vault-password
 
     runcmd:
       - [systemctl, enable, --now, qemu-guest-agent.service]
