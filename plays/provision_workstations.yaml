@@ -1,7 +1,7 @@
 - name: Provision static resources
   hosts: localhost
   connection: local
-  vars_files: ../vars/workstation_vars.yaml
+  vars_files: ../vars/infrastructure_vars.yaml
   
   tasks:
     - name: Generate SSH keys for the ansible head
@@ -14,11 +14,20 @@
         state: present
         template: '../templates/workstation_cc.j2'
         namespace: "{{ k8s_namespace }}"
+      vars:
+        machine: "{{ item }}"
       loop: "{{ workstations }}"
+      loop_control:
+        label: "{{ item.name }}-cloud-config"
+      
 
     - name: Deploy VM
       kubernetes.core.k8s:
         state: present
         template: '../templates/workstation.j2'
         namespace: "{{ k8s_namespace }}"
+      vars:
+        machine: "{{ item }}"
       loop: "{{ workstations }}"
+      loop_control:
+        label: "{{ item.name }}-virtual-machine"

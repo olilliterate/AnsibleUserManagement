@@ -1,7 +1,7 @@
 k8s_namespace: fitp-dev-ns
 gateway: 10.134.54.1
 
-ssh_path: /home/service/.ssh/
+ssh_path: /home/rmhzbje/.ssh/
 
 network_gateway: 10.134.54.1
 
@@ -21,7 +21,7 @@ ansible_head:
   name: ansible-head
   
   # Network
-  ip: 10.134.54.10
+  ip: 10.134.54.17
 
   # Access
   user:
@@ -33,8 +33,8 @@ ansible_head:
 
   
 workstations:
-  - name: workstation-one
-    ip: 10.134.54.15
+  - name: workstation-one-oliver
+    ip: 10.134.54.18
     users:
       - name: oliver
         sudoer: false
@@ -45,8 +45,8 @@ workstations:
         ssh_keys:
           - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK5Hk3diz+mHl++zzsZCmfcpdyfQ5K2d85ZdFFwvD3K4 ad\rmhzdca@CS00116082
   
-  - name: workstation-two
-    ip: 10.134.54.16
+  - name: workstation-two-oliver
+    ip: 10.134.54.19
     users:
     - name: oliver
       sudoer: true

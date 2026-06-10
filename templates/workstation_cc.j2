@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ item.name }}-cloudconfig
+  name: {{ machine.name }}-cloudconfig
 type: Opaque
 
 stringData:
@@ -16,22 +16,22 @@ stringData:
       preserve_sources_list: false
       sources_list: |
         Types: deb
-        URIs: http://archive.{{ workstation_specs.image.OS_version }}.com/{{ workstation_specs.image.OS_version }}/
-        Suites: {{ workstation_specs.image.OS_codename }} {{ workstation_specs.image.OS_codename }}-updates {{ workstation_specs.image.OS_codename }}-backports
+        URIs: http://archive.{{ image.OS_version }}.com/{{ image.OS_version }}/
+        Suites: {{ image.OS_codename }} {{ image.OS_codename }}-updates {{ image.OS_codename }}-backports
         Components: main universe restricted multiverse
-        Signed-By: /usr/share/keyrings/{{ workstation_specs.image.OS_version }}-archive-keyring.gpg
+        Signed-By: /usr/share/keyrings/{{ image.OS_version }}-archive-keyring.gpg
 
         Types: deb-src
-        URIs: http://archive.{{ workstation_specs.image.OS_version }}.com/{{ workstation_specs.image.OS_version }}/
-        Suites: {{ workstation_specs.image.OS_codename }} {{ workstation_specs.image.OS_codename }}-updates {{ workstation_specs.image.OS_codename }}-backports
+        URIs: http://archive.{{ image.OS_version }}.com/{{ image.OS_version }}/
+        Suites: {{ image.OS_codename }} {{ image.OS_codename }}-updates {{ image.OS_codename }}-backports
         Components: main universe restricted multiverse
-        Signed-By: /usr/share/keyrings/{{ workstation_specs.image.OS_version }}-archive-keyring.gpg
+        Signed-By: /usr/share/keyrings/{{ image.OS_version }}-archive-keyring.gpg
 
         Types: deb
-        URIs: http://security.{{ workstation_specs.image.OS_version }}.com/{{ workstation_specs.image.OS_version }}/
-        Suites: {{ workstation_specs.image.OS_codename }}-security
+        URIs: http://security.{{ image.OS_version }}.com/{{ image.OS_version }}/
+        Suites: {{ image.OS_codename }}-security
         Components: main universe restricted multiverse
-        Signed-By: /usr/share/keyrings/{{ workstation_specs.image.OS_version }}-archive-keyring.gpg
+        Signed-By: /usr/share/keyrings/{{ image.OS_version }}-archive-keyring.gpg
       conf: |
         APT {
           Get {
@@ -65,10 +65,9 @@ stringData:
           sudo: ALL=(ALL) NOPASSWD:ALL
           ssh_authorized_keys:
             - {{ key_status.public_key }}
-{% for login in item.users %}
+{% for login in machine.users %}
         - name: {{ login.name }}
           lock_passwd: true 
-          gecos: Ser Vice
           shell: /bin/bash
 {% if login.sudoer %}
           groups: [ users, sudo, docker ]
@@ -121,8 +120,8 @@ stringData:
       - wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
       - echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
       # docker
-      - curl -fsSL https://download.docker.com/linux/{{ workstation_specs.image.OS_version }}/gpg -o /usr/share/keyrings/docker.asc
-      - echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker.asc] https://download.docker.com/linux/{{ workstation_specs.image.OS_version }} $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list
+      - curl -fsSL https://download.docker.com/linux/{{ image.OS_version }}/gpg -o /usr/share/keyrings/docker.asc
+      - echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker.asc] https://download.docker.com/linux/{{ image.OS_version }} $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list
       # - install kubectl, terraform, vault, docker
       - apt update && apt install -y kubectl terraform vault docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
       - [systemctl, enable, --now, docker]
@@ -136,10 +135,10 @@ stringData:
       enp1s0:
         dhcp4: false
         addresses:
-          - {{ item.ip }}/26
+          - {{ machine.ip }}/26
         routes:
           - to: default
-            via: {{ gateway }}
+            via: {{ network_gateway }}
         nameservers:
-          addresses: [{{ gateway }}]
+          addresses: [{{ network_gateway }}]
 
