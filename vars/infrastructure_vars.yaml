@@ -18,13 +18,13 @@ machine_values:
 
 ansible_head: 
   # Identity
-  name: ansible-head
+  name: ansible-head-oliver
   
   # Network
   ip: 10.134.54.17
 
   # Access
-  user:
+  users:
     - name: service
       ssh_keys:
         - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK5Hk3diz+mHl++zzsZCmfcpdyfQ5K2d85ZdFFwvD3K4 ad\rmhzdca@CS00116082
