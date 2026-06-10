@@ -27,11 +27,9 @@
         label: "{{ item.name }}-cloud-config"
       
 
-    - name: Deploy VM
-      kubernetes.core.k8s:
-        state: present
-        template: '../templates/virtual_machine.j2'
-        namespace: "{{ k8s_namespace }}"
+    - name: Provision VM
+      ansible.builtin.include_tasks:
+        file: ../tasks/create_workstation.yaml
       vars:
         machine: "{{ item }}"
       loop: "{{ workstations }}"

@@ -1,0 +1,10 @@
+- name: Render kubevirt resource
+  ansible.builtin.template:
+      src: ../templates/virtual_machine.j2
+      dest: "../kube_resources/{{ machine.name }}_vm.yaml"
+
+- name: Push cloud config to kubernetes cluster
+  kubernetes.core.k8s:
+        state: present
+        src: '../kube_resources/{{ machine.name }}_vm.yaml'
+        namespace: "{{ k8s_namespace }}"
