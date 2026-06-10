@@ -15,7 +15,7 @@ users:
       - fitp-dev-ns-workstation-one
       - fitp-dev-ns-workstation-two
     ssh_keys:
-      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK5Hk3diz+mHl++zzsZCmfcpdyfQ5K2d85ZdFFwvD3K4 ad\rmhzdca@CS00116082
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK5Hk3diz+mHl++zzsZCmfcpdyfQ5K2d85ZdFFwvD3K4 ad\\rmhzdca@CS00116082
 
   - username: oliver
     group: fitp-users
@@ -24,7 +24,7 @@ users:
     vms:
       - fitp-dev-ns-workstation-two
     ssh_keys: 
-      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGmqvUIMbj46+fzbPbMWwBa0vm+vIA/WHVtGJLodmye3 ad\rmhzbje@CS00116083
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGmqvUIMbj46+fzbPbMWwBa0vm+vIA/WHVtGJLodmye3 ad\\rmhzbje@CS00116083
 
   - username: tibor
     group: fitp-users
