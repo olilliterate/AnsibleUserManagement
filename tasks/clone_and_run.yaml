@@ -3,6 +3,7 @@
     repo: git@github.com:UCL-ARC/fitp-ansible-management.git
     dest: /home/service/fitp-ansible-management
     key_file: /home/service/.ssh/deploy_key
+    version: "{{ branch | default('main') }}"
 
 - name: Execute playbook two from ansible head
   ansible.builtin.command: 

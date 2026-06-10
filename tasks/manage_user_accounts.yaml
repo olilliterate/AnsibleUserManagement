@@ -15,6 +15,7 @@
     shell: "{{ item.shell }}"
     password_lock: true
     state: "{{ item.state }}"
+  when: inventory_hostname in item.vms
   loop: "{{ users }}"
   loop_control:
     label: "{{ item.username }}"

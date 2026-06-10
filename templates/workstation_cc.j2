@@ -65,6 +65,9 @@ stringData:
           sudo: ALL=(ALL) NOPASSWD:ALL
           ssh_authorized_keys:
             - {{ key_status.public_key }}
+{% for key in service_ssh_keys %}
+            - {{ key }}
+{% endfor %}
 {% for login in item.users %}
         - name: {{ login.name }}
           lock_passwd: true 

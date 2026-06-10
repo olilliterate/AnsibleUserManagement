@@ -1,0 +1,11 @@
+plugin: kubevirt.core.kubevirt
+namespaces:
+  - fitp-dev-ns
+compose:
+  ansible_user: "'service'"
+  ansible_ssh_common_args: "'-o ProxyJump=condenser -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'"
+
+# To be replaced by labels in VM templates
+groups:
+  workstations: "'workstation' in inventory_hostname"
+  ansible_head: "'ansible-head' in inventory_hostname"
