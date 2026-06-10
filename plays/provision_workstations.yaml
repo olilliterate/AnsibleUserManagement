@@ -4,18 +4,24 @@
   vars_files: ../vars/infrastructure_vars.yaml
   
   tasks:
+
+    - name: Create directory for created kubernetes resources
+      ansible.builtin.file:
+        path: ../kube_resources
+        state: directory
+
     - name: Generate SSH keys for the ansible head
       community.crypto.openssh_keypair:
         path: "{{ ssh_path }}id_ansible"
       register: key_status
 
-    - name: Deploy cloud config
-      kubernetes.core.k8s:
-        state: present
-        template: '../templates/workstation_cc.j2'
-        namespace: "{{ k8s_namespace }}"
+
+    - name: Create cloud config
+      ansible.builtin.include_tasks: 
+        file: ../tasks/create_workstation_cc.yaml
       vars:
         machine: "{{ item }}"
+        root_user_name: "service"
       loop: "{{ workstations }}"
       loop_control:
         label: "{{ item.name }}-cloud-config"
@@ -24,7 +30,7 @@
     - name: Deploy VM
       kubernetes.core.k8s:
         state: present
-        template: '../templates/workstation.j2'
+        template: '../templates/ansible_head.j2'
         namespace: "{{ k8s_namespace }}"
       vars:
         machine: "{{ item }}"

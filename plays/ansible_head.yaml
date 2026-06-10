@@ -7,10 +7,11 @@
     - name: Create a Deployment of the CC file from reading it
       kubernetes.core.k8s:
         state: present
-        template: '../templates/ansible_head_cc.j2'
+        template: '../templates/virtual_machine_cloud_config.j2'
         namespace: "{{ k8s_namespace }}"
       vars: 
         machine: "{{ ansible_head }}"
+        root_user_name: "{{ ansible_head.users[0].name }}"
 
     - name: Provision a static VM by reading it from a file
       kubernetes.core.k8s:
