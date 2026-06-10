@@ -1,0 +1,28 @@
+- name: Set SSH keys
+  ansible.posix.authorized_key:
+    user: "{{ item.username }}"
+    key: "{{ item.ssh_keys | join('\n') }}"
+    exclusive: true
+  when: item.state == 'present'
+  loop: "{{ users }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Assign sudo access
+  ansible.builtin.copy:
+    content: "{{ item.username }} ALL=(ALL) NOPASSWD: ALL\n"
+    validate: "visudo -cf %s"
+    dest: "/etc/sudoers.d/{{ item.username }}"
+  when: item.group == 'fitp-admins' and item.state == 'present'
+  loop: "{{ users }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Remove sudo access
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/{{ item.username }}"
+    state: absent
+  when: item.group != 'fitp-admins' or item.state != 'present'
+  loop: "{{ users }}"
+  loop_control:
+    label: "{{ item.username }}"

@@ -1,0 +1,20 @@
+- name: Ensure groups exist
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    gid: "{{ item.gid }}"
+    state: present
+  loop: "{{ user_groups }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+
+- name: Create or remove user accounts
+  ansible.builtin.user:
+    name: "{{ item.username }}"
+    group: "{{ item.group }}"
+    shell: "{{ item.shell }}"
+    password_lock: true
+    state: "{{ item.state }}"
+  loop: "{{ users }}"
+  loop_control:
+    label: "{{ item.username }}"

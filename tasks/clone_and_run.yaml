@@ -1,0 +1,10 @@
+- name: Clone the repo
+  ansible.builtin.git:
+    repo: git@github.com:UCL-ARC/fitp-ansible-management.git
+    dest: /home/service/fitp-ansible-management
+    key_file: /home/service/.ssh/deploy_key
+
+- name: Execute playbook two from ansible head
+  ansible.builtin.command: 
+    chdir: /home/service/fitp-ansible-management/plays
+    cmd: /home/service/.local/bin/ansible-playbook provision_workstations.yaml

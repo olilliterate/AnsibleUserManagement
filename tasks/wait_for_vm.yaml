@@ -1,0 +1,6 @@
+- name: Wait for SSH to become available
+  ansible.builtin.wait_for_connection:
+    timeout: 600
+
+- name: Wait for cloud-init to finish
+  ansible.builtin.command: cloud-init status --wait

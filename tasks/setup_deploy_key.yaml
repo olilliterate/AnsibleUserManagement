@@ -1,0 +1,19 @@
+- name: Retrieve deploy key from cluster
+  ansible.builtin.command:
+    cmd: kubectl get secret github-deploy-key -n fitp-dev-ns -o jsonpath='{.data.ssh-privatekey}'
+  register: deploy_key_b64
+
+- name: Create .ssh directory
+  ansible.builtin.file:
+    path: /home/service/.ssh
+    state: directory
+    mode: '0700'
+
+- name: Save deploy key
+  ansible.builtin.copy:
+    content: "{{ deploy_key_b64.stdout | b64decode }}"
+    dest: /home/service/.ssh/deploy_key
+    mode: '0600'
+
+- name: Add GitHub to known hosts
+  ansible.builtin.shell: ssh-keyscan github.com >> /home/service/.ssh/known_hosts

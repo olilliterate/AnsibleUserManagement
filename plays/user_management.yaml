@@ -1,0 +1,12 @@
+- name: Manage workstation users
+  hosts: managed_vms
+  become: true
+  gather_facts: false
+  vars_files: ../vars/user_vars.yaml
+
+  tasks:
+    - name: Manage user accounts
+      ansible.builtin.include_tasks: ../tasks/manage_user_accounts.yaml
+
+    - name: Manage user access
+      ansible.builtin.include_tasks: ../tasks/manage_user_access.yaml
