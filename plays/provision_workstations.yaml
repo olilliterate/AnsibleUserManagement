@@ -30,7 +30,7 @@
     - name: Deploy VM
       kubernetes.core.k8s:
         state: present
-        template: '../templates/ansible_head.j2'
+        template: '../templates/virtual_machine.j2'
         namespace: "{{ k8s_namespace }}"
       vars:
         machine: "{{ item }}"
