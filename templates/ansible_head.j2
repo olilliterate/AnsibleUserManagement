@@ -2,8 +2,8 @@ apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
   annotations:
-    harvesterhci.io/volumeClaimTemplates: '[{"metadata":{"name":"{{ item.hostname }}-rootdisk","annotations":{"harvesterhci.io/imageId":"harvester-public/image-{{ item.image.code }}","terraform-provider-harvester-auto-delete":"true"}},"spec":{"accessModes":["ReadWriteMany"],"resources":{"requests":{"storage":"{{ item.machine_values.volume_size }}"}},"storageClassName":"longhorn-image-{{ item.image.code }}","volumeMode":"Block"}}]'
-  name: {{ item.hostname }}
+    harvesterhci.io/volumeClaimTemplates: '[{"metadata":{"name":"{{ machine.name }}-rootdisk","annotations":{"harvesterhci.io/imageId":"harvester-public/image-{{ image.code }}","terraform-provider-harvester-auto-delete":"true"}},"spec":{"accessModes":["ReadWriteMany"],"resources":{"requests":{"storage":"{{ machine_values.volume_size }}Gi"}},"storageClassName":"longhorn-image-{{ image.code }}","volumeMode":"Block"}}]'
+  name: {{ machine.name }}
   namespace: {{ k8s_namespace }}
 spec:
   runStrategy: RerunOnFailure
@@ -11,7 +11,7 @@ spec:
     spec:
       domain:
         cpu:
-          cores: {{ item.machine_values.cpu }}
+          cores: {{ machine_values.cpu }}
         devices:
           disks:
             - bootOrder: 1
@@ -28,15 +28,15 @@ spec:
         machine:
           type: q35
         memory:
-          guest: {{ item.machine_values.memory * 1024 }}Mi
+          guest: {{ machine_values.memory * 1024 }}Mi
         resources:
           limits:
-            cpu: '{{ item.machine_values.cpu }}'
-            memory: {{ item.machine_values.memory + 0.1 }}Gi
+            cpu: '{{ machine_values.cpu }}'
+            memory: {{ machine_values.memory + 0.1 }}Gi
           requests:
             cpu: 500m
-            memory: {{ item.machine_values.memory / 2 }}Gi
-      hostname: {{ item.hostname }}
+            memory: {{ machine_values.memory / 2 }}Gi
+      hostname: {{ machine.name }}
       networks:
         - multus:
             networkName: {{ k8s_namespace }}/default
@@ -44,10 +44,10 @@ spec:
       volumes:
         - name: rootdisk
           persistentVolumeClaim:
-            claimName: {{ item.hostname }}-rootdisk
+            claimName: {{ machine.name }}-rootdisk
         - name: cloudconfigdisk
           cloudInitNoCloud:
             secretRef:
-              name: "{{ item.hostname }}-cloudconfig"
+              name: "{{ machine.name }}-cloudconfig"
             networkDataSecretRef:
-              name: "{{ item.hostname }}-cloudconfig"
+              name: "{{ machine.name }}-cloudconfig"
