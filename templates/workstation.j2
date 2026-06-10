@@ -2,7 +2,7 @@ apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
   annotations:
-    harvesterhci.io/volumeClaimTemplates: '[{"metadata":{"name":"{{ item.name }}-rootdisk","annotations":{"harvesterhci.io/imageId":"harvester-public/image-{{ workstation_specs.image.code }}","terraform-provider-harvester-auto-delete":"true"}},"spec":{"accessModes":["ReadWriteMany"],"resources":{"requests":{"storage":"{{ workstation_specs.machine_values.volume_size }}"}},"storageClassName":"longhorn-image-{{ workstation_specs.image.code }}","volumeMode":"Block"}}]'
+    harvesterhci.io/volumeClaimTemplates: '[{"metadata":{"name":"{{ item.name }}-rootdisk","annotations":{"harvesterhci.io/imageId":"harvester-public/image-{{ workstation_specs.image.code }}","terraform-provider-harvester-auto-delete":"true"}},"spec":{"accessModes":["ReadWriteMany"],"resources":{"requests":{"storage":"{{ workstation_specs.machine_values.volume_size }}Gi"}},"storageClassName":"longhorn-image-{{ workstation_specs.image.code }}","volumeMode":"Block"}}]'
   name: {{ item.name }}
   namespace: {{ k8s_namespace }}
 spec:
