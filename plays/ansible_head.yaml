@@ -4,29 +4,48 @@
   vars_files: ../vars/infrastructure_vars.yaml
   
   tasks:
-    - name: Create a Deployment of the CC file from reading it
-      kubernetes.core.k8s:
-        state: present
-        template: '../templates/virtual_machine_cloud_config.j2'
-        namespace: "{{ k8s_namespace }}"
-      vars: 
-        machine: "{{ ansible_head }}"
-        root_user_name: "{{ ansible_head.users[0].name }}"
+    - name: Create kube_resources directory
+      ansible.builtin.file:
+        path: ../kube_resources
+        state: directory
 
-    - name: Provision a static VM by reading it from a file
-      kubernetes.core.k8s:
-        state: present
-        template: '../templates/virtual_machine.j2'
-        namespace: "{{ k8s_namespace }}"
+    - name: Provision ansible head
       vars:
         machine: "{{ ansible_head }}"
+        root_user_name: "service"
+      block: 
+        - name: Render cloud config
+          ansible.builtin.template:
+            src: ../templates/ansible_head_cc.j2
+            dest: "../kube_resources/{{ machine.name }}_cloud_config.yaml"
+          
+        - name: Push cloud config to kubernetes cluster
+          kubernetes.core.k8s:
+            state: present
+            src: '../kube_resources/{{ machine.name }}_cloud_config.yaml'
+            namespace: "{{ k8s_namespace }}"
+
+        - name: Render kubevirt resource
+          ansible.builtin.template:
+            src: ../templates/virtual_machine.j2
+            dest: "../kube_resources/{{ machine.name }}_vm.yaml"
+          vars:
+            machine: "{{ ansible_head }}"
+            root_user_name: "service"
+
+        - name: Push virtual machine to kubernetes cluster
+          kubernetes.core.k8s:
+            state: present
+            src: '../kube_resources/{{ machine.name }}_vm.yaml'
+            namespace: "{{ k8s_namespace }}"
+
 
     - name: Add Ansible head to inventory
       ansible.builtin.add_host:
         name: "{{ ansible_head.ip }}"
         groups: ansible_head
         ansible_user: service
-        ansible_ssh_common_args: '-o ProxyJump=condenser -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+        ansible_ssh_common_args: '-i ~/.ssh/id_condenser_service -o ProxyJump=condenser -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
 
 
 - name: Configure Ansible head
