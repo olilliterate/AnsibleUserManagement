@@ -1,0 +1,28 @@
+{% extends 'virtual_machine_cloud_config.j2' %}
+{% block user_setup %}
+    users:
+        - name: service
+          lock_passwd: true
+          gecos: Sir Vice
+          shell: /bin/bash
+          groups: [ users, sudo, docker ]
+          sudo: ALL=(ALL) NOPASSWD:ALL
+          ssh_authorized_keys:
+            - {{ key_status.public_key }}
+{% for login in machine.users %}
+        - name: {{ login.name }}
+          lock_passwd: true 
+          shell: /bin/bash
+{% if login.sudoer %}
+          groups: [ users, sudo, docker ]
+          sudo: ALL=(ALL) NOPASSWD:ALL 
+{% else %}
+          groups: [ users ]
+{% endif %}
+          ssh_authorized_keys: 
+{% for key in login.ssh_keys %}
+              - {{ key }}
+{% endfor %}
+{% endfor %}
+
+{% endblock %}

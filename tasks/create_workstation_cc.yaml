@@ -1,0 +1,10 @@
+- name: Render cloud config
+  ansible.builtin.template:
+      src: ../templates/workstation_cloud_config.j2
+      dest: "../kube_resources/{{ machine.name }}_cloud_config.yaml"
+
+- name: Push cloud config to kubernetes cluster
+  kubernetes.core.k8s:
+        state: present
+        src: '../kube_resources/{{ machine.name }}_cloud_config.yaml'
+        namespace: "{{ k8s_namespace }}"

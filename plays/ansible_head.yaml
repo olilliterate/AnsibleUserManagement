@@ -1,26 +1,29 @@
 - name: Provision Ansible head
   hosts: localhost
   connection: local
-  vars_files: ../vars/head_vars.yaml
+  vars_files: ../vars/infrastructure_vars.yaml
   
   tasks:
     - name: Create a Deployment of the CC file from reading it
       kubernetes.core.k8s:
         state: present
-        template: '../templates/ansible_head_cc.j2'
-        namespace: fitp-dev-ns
-      loop: "{{ vms }}"
+        template: '../templates/virtual_machine_cloud_config.j2'
+        namespace: "{{ k8s_namespace }}"
+      vars: 
+        machine: "{{ ansible_head }}"
+        root_user_name: "{{ ansible_head.users[0].name }}"
 
     - name: Provision a static VM by reading it from a file
       kubernetes.core.k8s:
         state: present
-        template: '../templates/ansible_head.j2'
-        namespace: fitp-dev-ns
-      loop: "{{ vms }}"
+        template: '../templates/virtual_machine.j2'
+        namespace: "{{ k8s_namespace }}"
+      vars:
+        machine: "{{ ansible_head }}"
 
     - name: Add Ansible head to inventory
       ansible.builtin.add_host:
-        name: "{{ vms[0].vm_ip}}"
+        name: "{{ ansible_head.ip }}"
         groups: ansible_head
         ansible_user: service
         ansible_ssh_common_args: '-o ProxyJump=condenser -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'

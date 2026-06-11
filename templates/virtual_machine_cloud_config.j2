@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ item.name }}-cloudconfig
+  name: {{ machine.name }}-cloudconfig
 type: Opaque
 
 stringData:
@@ -16,22 +16,22 @@ stringData:
       preserve_sources_list: false
       sources_list: |
         Types: deb
-        URIs: http://archive.{{ workstation_specs.image.OS_version }}.com/{{ workstation_specs.image.OS_version }}/
-        Suites: {{ workstation_specs.image.OS_codename }} {{ workstation_specs.image.OS_codename }}-updates {{ workstation_specs.image.OS_codename }}-backports
+        URIs: http://archive.{{ image.OS_version }}.com/{{ image.OS_version }}/
+        Suites: {{ image.OS_codename }} {{ image.OS_codename }}-updates {{ image.OS_codename }}-backports
         Components: main universe restricted multiverse
-        Signed-By: /usr/share/keyrings/{{ workstation_specs.image.OS_version }}-archive-keyring.gpg
+        Signed-By: /usr/share/keyrings/{{ image.OS_version }}-archive-keyring.gpg
 
         Types: deb-src
-        URIs: http://archive.{{ workstation_specs.image.OS_version }}.com/{{ workstation_specs.image.OS_version }}/
-        Suites: {{ workstation_specs.image.OS_codename }} {{ workstation_specs.image.OS_codename }}-updates {{ workstation_specs.image.OS_codename }}-backports
+        URIs: http://archive.{{ image.OS_version }}.com/{{ image.OS_version }}/
+        Suites: {{ image.OS_codename }} {{ image.OS_codename }}-updates {{ image.OS_codename }}-backports
         Components: main universe restricted multiverse
-        Signed-By: /usr/share/keyrings/{{ workstation_specs.image.OS_version }}-archive-keyring.gpg
+        Signed-By: /usr/share/keyrings/{{ image.OS_version }}-archive-keyring.gpg
 
         Types: deb
-        URIs: http://security.{{ workstation_specs.image.OS_version }}.com/{{ workstation_specs.image.OS_version }}/
-        Suites: {{ workstation_specs.image.OS_codename }}-security
+        URIs: http://security.{{ image.OS_version }}.com/{{ image.OS_version }}/
+        Suites: {{ image.OS_codename }}-security
         Components: main universe restricted multiverse
-        Signed-By: /usr/share/keyrings/{{ workstation_specs.image.OS_version }}-archive-keyring.gpg
+        Signed-By: /usr/share/keyrings/{{ image.OS_version }}-archive-keyring.gpg
       conf: |
         APT {
           Get {
@@ -43,6 +43,7 @@ stringData:
     package_update: true
     package_upgrade: true
     packages:
+{% block apt_packages %}
       - qemu-guest-agent
       - software-properties-common
       - keyboard-configuration
@@ -55,68 +56,45 @@ stringData:
       - ca-certificates
       - curl
       - gnupg
+{% endblock %}
 
     users:
-        - name: service
-          lock_passwd: true
-          gecos: Sir Vice
-          shell: /bin/bash
-          groups: [ users, sudo, docker ]
-          sudo: ALL=(ALL) NOPASSWD:ALL
-          ssh_authorized_keys:
-            - {{ key_status.public_key }}
-{% for key in service_ssh_keys %}
-            - {{ key }}
-{% endfor %}
-{% for login in item.users %}
-        - name: {{ login.name }}
+{% block user_setup %}
+{% for user in machine.users %}
+        - name: {{ user.name }}
           lock_passwd: true 
-          gecos: Ser Vice
           shell: /bin/bash
-{% if login.sudoer %}
           groups: [ users, sudo, docker ]
           sudo: ALL=(ALL) NOPASSWD:ALL 
-{% else %}
-          groups: [ users ]
-{% endif %}
           ssh_authorized_keys: 
-{% for key in login.ssh_keys %}
+{% for key in user.ssh_keys %}
               - {{ key }}
 {% endfor %}
 {% endfor %}
+{% endblock %}
 
     ssh_pwauth: false
 
     write_files:
-      - path: /home/service/.ansible.cfg
-        owner: service:service
+      - path: /home/{{ root_user_name }}/.ansible.cfg
+        owner: {{ root_user_name }}:{{ root_user_name }}
         permissions: '0600'
         defer: true
         content: |
           [defaults]
-          vault_password_file=/home/service/.ansible/vault-password
-      - path: /home/service/.ansible/vault-password
-        owner: service:service
-        permissions: '0700'
-        defer: true
-        content: |
-          #! /bin/bash
-          VAULT_ID=$1
-          if [[ -z $VAULT_ID ]]; then VAULT_ID=one; fi
-          vault kv get -address=https://vault.arc.ucl.ac.uk -field=ansible_vault_password_${VAULT_ID} /secret/tenant/ion-dri/service-account
-      - path: /home/service/.bashrc
-        owner: service:service
+      - path: /home/{{ root_user_name }}/.bashrc
+        owner: {{ root_user_name }}:{{ root_user_name }}
         permissions: '0600'
         defer: true
         append: true
         content: |
           export PATH=$HOME/.local/bin:$PATH
-          export ANSIBLE_VAULT_IDENTITY_LIST=one@$HOME/.ansible/vault-password
 
     runcmd:
       - [systemctl, enable, --now, qemu-guest-agent.service]
       # ansible
-      - [su, -c, 'pip install ansible --user --break-system-package', service]
+      - [su, -c, 'pip install ansible --user --break-system-package', {{ root_user_name }}]
+      - [su, -c, 'pip install kubernetes --user --break-system-package', {{ root_user_name }}]
       # kubectl 1.34 for condenser (Harvester Version: v1.33.5, k3s v1.35.0)
       - curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key | sudo gpg --dearmor -o /usr/share/keyrings/kubernetes-archive-keyring.gpg
       - echo 'deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
@@ -124,8 +102,8 @@ stringData:
       - wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
       - echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
       # docker
-      - curl -fsSL https://download.docker.com/linux/{{ workstation_specs.image.OS_version }}/gpg -o /usr/share/keyrings/docker.asc
-      - echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker.asc] https://download.docker.com/linux/{{ workstation_specs.image.OS_version }} $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list
+      - curl -fsSL https://download.docker.com/linux/{{ image.OS_version }}/gpg -o /usr/share/keyrings/docker.asc
+      - echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker.asc] https://download.docker.com/linux/{{ image.OS_version }} $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list
       # - install kubectl, terraform, vault, docker
       - apt update && apt install -y kubectl terraform vault docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
       - [systemctl, enable, --now, docker]
@@ -139,10 +117,10 @@ stringData:
       enp1s0:
         dhcp4: false
         addresses:
-          - {{ item.ip }}/26
+          - {{ machine.ip }}/26
         routes:
           - to: default
-            via: {{ gateway }}
+            via: {{ network_gateway }}
         nameservers:
-          addresses: [{{ gateway }}]
+          addresses: [{{ network_gateway }}]
 
