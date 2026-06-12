@@ -45,7 +45,7 @@
         name: "{{ ansible_head.ip }}"
         groups: ansible_head
         ansible_user: service
-        ansible_ssh_common_args: '-i ~/.ssh/id_condenser_service -o ProxyJump=condenser -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+        ansible_ssh_common_args: "'-i {{ ssh_key }} -o ProxyJump=condenser -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'"
 
 
 - name: Configure Ansible head
