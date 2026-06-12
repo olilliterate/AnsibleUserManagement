@@ -31,16 +31,21 @@ This repository is for creating an ansible head along with configured workstatio
     pip install -r requirements.txt
     ```
 
-## Configuring head_vars and workstation_vars
-To configure your infrastructure to how you desire you need to edit the head_vars and workstation_vars files.
+## Configuring your infrastructure
+To configure your infrastructure to how you desire you need to edit the `infrastructure_vars.yaml` file.
 
 
-### head_vars.yaml
-This file contains the parameters to configure your ansible head. Here is an overview of each one:
-- k8s_namespace: the name of the tenancy you wish to deploy the ansible head
-- vms
-  - hostname: This is going to be the name of the ansible head you deploy
-  - image
+### Overview of variables
+
+- k8s_namespace: The name of the tenancy you wish to deploy the ansible head
+- gateway: The local ip of the network gateway
+
+- ssh_path: Where you want to save the generated SSH keys on the ansible head
+
+- ssh_key: The path to the private key to access the ansible head
+
+
+- image
     - OS_version: This is the name of the flavour of linux you want your ansible head to use
     - code: This corresponds to the image code on the cluster. You can see all images by running:
       ```bash
@@ -48,47 +53,49 @@ This file contains the parameters to configure your ansible head. Here is an ove
       ```
       The code is the string trailing the dash from the name field
     - OS_codename: This is the codename corresponding to your OS version. Use a search engine to find out what to put here
-  - vm_ip: The desired local ip of your ansible head
-  - gateway: This is the local ip of the network gateway
-  - machine_values:
-    - cpu: This is a number representing how many core you want the virtual machine to have
-    - memory: This number is the amount of RAM allocated to your virtual machine in Gibibytes
-    - volume_size: This string is the amount of storage you want on your main volume
-  - user: Here you can create multiple users for your ansible head and configure their SSH keys
+
+- machine_values: (Currently both these values apply to both the ansible head and the workstations provisioned from it)
+  - cpu: This is a number representing how many core you want the virtual machine to have
+  - memory: This number is the amount of RAM allocated to your virtual machine in Gibibytes
+  - volume_size: This string is the amount of storage you want on your main volume
+
+- workstations/ansiblehead
+  - name: This is going to be the name of the vm deployed
+
+  - ip: The desired local ip of your vm
+
+  - user: Here you can create multiple users for your vm and configure their SSH keys
     - name: The name of the user
     - ssh_keys: A list of the SSH keys to be added to that user
+    - sudoer: Does the user have sudo permissions (workstations only)
 
-### workstation_vars.yaml
-This file contains the parameters need to configure the virtual workstations for your faculty. Here is an overview:
-## Add a new YM
 
-Add a new entry to the 'vms' list in 'vars.yaml':
+
+### Add a new workstation
+
+Add a new entry to the 'workstations' list in 'infrastructure_vars.yaml':
 
 ```yaml
-vms:
-  - vm_name: <YOUR_VM_NAME>
-    vm_ip: <VM_IP_ADDRESS>
-    volume_size: <VOLUME_SIZE>
-    ssh_keys:
-      - <YOUR_SSH_KEY_1>
-      - <YOUR_SSH_KEY_2>
+workstations:
+  - name: <YOUR_VM_NAME>
+    ip: <VM_IP_ADDRESS>
+    users:
+      - name: <USER'S_NAME>
+        sudoer: <BOOL>
+        ssh_keys:
+          - <YOUR_SSH_KEY_1>
+          - <YOUR_SSH_KEY_2>
 ```
 
-Then run the playbook without the '--check':
+## Executing the playbook
+
+After you have made changes to the `infrastructure_vars.yaml` to match your desired outcome run the following inside the cloned repository
 
 ```bash
-ansible-playbok plays/myplay.yaml
+ansible-playbook plays/ansible_head.yaml
 ```
 
-## Remove a VM
+## Removing a VM
 
-Remove the entry from 'vars.yaml'. Note that this will not automatically delete the VM from the cluster - you will need to either remove the resources via your Rancher GUI, or with 'kubectl delete'.
+To remove a machine you will need to either remove the resources via your Rancher GUI, or with by using kubectl.
 
-## How It Works
-
-1. The playbook loops over each VM defined in 'vars.yaml'.
-2. for each VM, it renders the cloud-config (vm_cc.j2) Jinja2 template and applies the resulting Kubernetes secret.
-3. It then renders the VM template (vm.j2) and applies it to the cluster.
-4. Re-running the playbook against existing, unchanged VMs produces no changes.
-
-##

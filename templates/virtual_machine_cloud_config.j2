@@ -107,7 +107,7 @@ stringData:
           - {{ machine.ip }}/26
         routes:
           - to: default
-            via: {{ network_gateway }}
+            via: {{ gateway }}
         nameservers:
-          addresses: [{{ network_gateway }}]
+          addresses: [{{ gateway }}]
 
