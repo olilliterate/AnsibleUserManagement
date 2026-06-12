@@ -1,0 +1,113 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ machine.name }}-cloudconfig
+type: Opaque
+
+stringData:
+  userdata: |
+    #cloud-config
+    locale: en_GB.utf8
+    timezone: GMT
+    keyboard:
+      layout: gb
+
+    apt:
+      preserve_sources_list: false
+      sources_list: |
+        Types: deb
+        URIs: http://archive.{{ image.OS_version }}.com/{{ image.OS_version }}/
+        Suites: {{ image.OS_codename }} {{ image.OS_codename }}-updates {{ image.OS_codename }}-backports
+        Components: main universe restricted multiverse
+        Signed-By: /usr/share/keyrings/{{ image.OS_version }}-archive-keyring.gpg
+
+        Types: deb-src
+        URIs: http://archive.{{ image.OS_version }}.com/{{ image.OS_version }}/
+        Suites: {{ image.OS_codename }} {{ image.OS_codename }}-updates {{ image.OS_codename }}-backports
+        Components: main universe restricted multiverse
+        Signed-By: /usr/share/keyrings/{{ image.OS_version }}-archive-keyring.gpg
+
+        Types: deb
+        URIs: http://security.{{ image.OS_version }}.com/{{ image.OS_version }}/
+        Suites: {{ image.OS_codename }}-security
+        Components: main universe restricted multiverse
+        Signed-By: /usr/share/keyrings/{{ image.OS_version }}-archive-keyring.gpg
+      conf: |
+        APT {
+          Get {
+              Assume-Yes 'true';
+              Fix-Broken 'true';
+          }
+        }
+
+    package_update: true
+    package_upgrade: true
+    packages:
+{% block apt_packages %}
+      - qemu-guest-agent
+      - software-properties-common
+      - keyboard-configuration
+      - python3
+      - python3-pip
+      - python3-passlib
+      - git
+      - pre-commit
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+{% endblock %}
+
+    users:
+{% block user_setup %}
+{% for user in machine.users %}
+        - name: {{ user.name }}
+          lock_passwd: true 
+          shell: /bin/bash
+          groups: [ users, sudo, docker ]
+          sudo: ALL=(ALL) NOPASSWD:ALL 
+          ssh_authorized_keys: 
+{% for key in user.ssh_keys %}
+              - {{ key }}
+{% endfor %}
+{% endfor %}
+{% endblock %}
+
+    ssh_pwauth: false
+
+    write_files:
+      - path: /home/{{ root_user_name }}/.ansible.cfg
+        owner: {{ root_user_name }}:{{ root_user_name }}
+        permissions: '0600'
+        defer: true
+        content: |
+          [defaults]
+      - path: /home/{{ root_user_name }}/.bashrc
+        owner: {{ root_user_name }}:{{ root_user_name }}
+        permissions: '0600'
+        defer: true
+        append: true
+        content: |
+          export PATH=$HOME/.local/bin:$PATH
+
+    runcmd:
+{% block run_cmd %}
+      - [systemctl, enable, --now, qemu-guest-agent.service]
+      # - disable cloud init on next boot (https://cloudinit.readthedocs.io/en/latest/topics/boot.html, https://askubuntu.com/a/1047618)
+      - touch /etc/cloud/cloud-init.disabled
+      # cloud-init cleanup
+{% endblock %}
+
+  networkdata: |
+    version: 2
+    ethernets:
+      enp1s0:
+        dhcp4: false
+        addresses:
+          - {{ machine.ip }}/26
+        routes:
+          - to: default
+            via: {{ network_gateway }}
+        nameservers:
+          addresses: [{{ network_gateway }}]
+

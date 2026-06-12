@@ -1,29 +1,51 @@
 - name: Provision Ansible head
   hosts: localhost
   connection: local
-  vars_files: ../vars/head_vars.yaml
-
-# Change to proper key management approach in production env
-  vars:
-    ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+  vars_files: ../vars/infrastructure_vars.yaml
   
   tasks:
-    - name: Deploy cloud config
-      ansible.builtin.include_tasks:
-        file: ../tasks/deploy_cc.yaml
-      loop: "{{ vms }}"
+    - name: Create kube_resources directory
+      ansible.builtin.file:
+        path: ../kube_resources
+        state: directory
 
-    - name: Deploy VM
-      ansible.builtin.include_tasks:
-        file: ../tasks/deploy_vm.yaml
-      loop: "{{ vms }}"
+    - name: Provision ansible head
+      vars:
+        machine: "{{ ansible_head }}"
+        root_user_name: "service"
+      block: 
+        - name: Render cloud config
+          ansible.builtin.template:
+            src: ../templates/ansible_head_cc.j2
+            dest: "../kube_resources/{{ machine.name }}_cloud_config.yaml"
+          
+        - name: Push cloud config to kubernetes cluster
+          kubernetes.core.k8s:
+            state: present
+            src: '../kube_resources/{{ machine.name }}_cloud_config.yaml'
+            namespace: "{{ k8s_namespace }}"
+
+        - name: Render kubevirt resource
+          ansible.builtin.template:
+            src: ../templates/virtual_machine.j2
+            dest: "../kube_resources/{{ machine.name }}_vm.yaml"
+          vars:
+            machine: "{{ ansible_head }}"
+            root_user_name: "service"
+
+        - name: Push virtual machine to kubernetes cluster
+          kubernetes.core.k8s:
+            state: present
+            src: '../kube_resources/{{ machine.name }}_vm.yaml'
+            namespace: "{{ k8s_namespace }}"
+
 
     - name: Add Ansible head to inventory
       ansible.builtin.add_host:
-        name: "{{ vms[0].vm_ip}}"
+        name: "{{ ansible_head.ip }}"
         groups: ansible_head
         ansible_user: service
-        ansible_ssh_common_args: '-o ProxyJump=condenser -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+        ansible_ssh_common_args: "'-i {{ ssh_key }} -o ProxyJump=condenser -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'"
 
 
 - name: Configure Ansible head
@@ -31,40 +53,14 @@
   gather_facts: false
 
   tasks:
-    - name: Wait for SSH to become available
-      ansible.builtin.wait_for_connection:
-        timeout: 600
+    - name: Wait for VM readiness
+      ansible.builtin.include_tasks: ../tasks/wait_for_vm.yaml
+    
+    - name: Set up kubeconfig
+      ansible.builtin.include_tasks: ../tasks/setup_kubeconfig.yaml
 
-    - name: Create directories on ansible head
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: directory
-      loop:
-        - /home/service/plays
-        - /home/service/vars
-        - /home/service/templates
-        - /home/service/.kube
+    - name: Set up deploy key
+      ansible.builtin.include_tasks: ../tasks/setup_deploy_key.yaml
 
-    - name: Copy playbook files to ansible head
-      ansible.builtin.copy:
-        src: "{{ item.src }}"
-        dest: "{{ item.dest }}"
-      loop:
-        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/plays/provision_workstations.yaml
-          dest: /home/service/plays/provision_workstations.yaml
-        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/vars/workstation_vars.yaml
-          dest: /home/service/vars/workstation_vars.yaml
-        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/templates/workstation_cc.j2
-          dest: /home/service/templates/workstation_cc.j2
-        - src: /home/rmhzdca/projects/ansible/fitp-ansible-managment/templates/workstation.j2
-          dest: /home/service/templates/workstation.j2
-        - src: ~/.kube/config
-          dest: /home/service/.kube/config
-        
-    - name: Wait for cloud-init to finish
-      ansible.builtin.command: cloud-init status --wait
-
-    - name: Execute playbook two from ansible head
-      ansible.builtin.command: 
-        chdir: /home/service/plays
-        cmd: /home/service/.local/bin/ansible-playbook provision_workstations.yaml
+    - name: Clone repo and execute workstation playbook
+      ansible.builtin.include_tasks: ../tasks/clone_and_run.yaml
