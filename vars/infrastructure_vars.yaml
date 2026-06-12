@@ -4,7 +4,6 @@ gateway: 10.134.54.1
 ssh_path: ~/.ssh/
 ssh_key: ~/.ssh/id_condenser_service
 
-network_gateway: 10.134.54.1
 
 image:
   OS_version: ubuntu

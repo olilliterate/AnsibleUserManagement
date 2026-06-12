@@ -1,75 +1,101 @@
 # FITP Ansible Management
 
-Provisions and configures KubeVirt virtual machines on Condenser. VMs are defined as variables and deployed via Jinja2-templated Kubernetes manifests.
+## Who is this repository for?
+
+This repository is for creating an ansible head along with configured workstations on UCL's Condenser platform for your faculty's IT needs
+
+### Contents:
+
+
 
 ## Prerequisites
 
-- Python 3
-- Ansible
-- ~/.kube/config (with access to the target cluster)
-- Python dependencies:
+- Access to a tenancy on UCL's Condenser platform ([Apply for one on MyServices](https://myservices.ucl.ac.uk/))
+- GIT (to clone the repository on your local machine)
+- [Python 3](https://www.python.org/downloads/)
+- [Kubernetes](https://kubernetes.io/releases/) (Ideally version 1.33 and above to ensure compatibility with Condenser)
+- [Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/intro_installation.html#installing-and-upgrading-ansible-with-pip)
+- A cube config file placed in your ~/.kube directory. (You can download this from the Cluster management dashboard from UCL's Rancher Page)
+
+
+## Installation:
+
+- Git Clone this repository:
+  ```bash
+  git clone https://github.com/UCL-ARC/fitp-ansible-managment.git
+  ```
+- Navigate inside the cloned repository
+
+- Install Python dependencies:
     ```bash
     pip install -r requirements.txt
     ```
 
-## Project Structure
+## Configuring your infrastructure
+To configure your infrastructure to how you desire you need to edit the `infrastructure_vars.yaml` file.
 
-```
-fitp-ansible-management/
-├── README.md
-├── plays
-│   └── myplay.yaml
-├── requirements.txt
-├── tasks
-│   ├── deploy_cc.yaml
-│   └── deploy_vm.yaml
-├── templates
-│   ├── vm.j2
-│   └── vm_cc.j2
-├── vars.yaml
-├── vm.yaml
-└── vm_cc.yaml
-```
 
-## Usage
+### Overview of variables
 
-### Dry Run
+- k8s_namespace: The name of the tenancy you wish to deploy the ansible head
+- gateway: The local ip of the network gateway
 
-Preview changes without applying them:
+- ssh_path: Where you want to save the generated SSH keys on the ansible head
 
-```bash
-ansible-playbook plays/myplay.yaml --check
-```
+- ssh_key: The path to the private key to access the ansible head
 
-### Add a new YM
 
-Add a new entry to the 'vms' list in 'vars.yaml':
+- image
+    - OS_version: This is the name of the flavour of linux you want your ansible head to use
+    - code: This corresponds to the image code on the cluster. You can see all images by running:
+      ```bash
+      kubectl -n harvester-public get virtualmachinesimages
+      ```
+      The code is the string trailing the dash from the name field
+    - OS_codename: This is the codename corresponding to your OS version. Use a search engine to find out what to put here
+
+- machine_values: (Currently both these values apply to both the ansible head and the workstations provisioned from it)
+  - cpu: This is a number representing how many core you want the virtual machine to have
+  - memory: This number is the amount of RAM allocated to your virtual machine in Gibibytes
+  - volume_size: This string is the amount of storage you want on your main volume
+
+- workstations/ansiblehead
+  - name: This is going to be the name of the vm deployed
+
+  - ip: The desired local ip of your vm
+
+  - user: Here you can create multiple users for your vm and configure their SSH keys
+    - name: The name of the user
+    - ssh_keys: A list of the SSH keys to be added to that user
+    - sudoer: Does the user have sudo permissions (workstations only)
+
+
+
+### Add a new workstation
+
+Add a new entry to the 'workstations' list in 'infrastructure_vars.yaml':
 
 ```yaml
-vms:
-  - vm_name: <YOUR_VM_NAME>
-    vm_ip: <VM_IP_ADDRESS>
-    volume_size: <VOLUME_SIZE>
-    ssh_keys:
-      - <YOUR_SSH_KEY_1>
-      - <YOUR_SSH_KEY_2>
+workstations:
+  - name: <YOUR_VM_NAME>
+    ip: <VM_IP_ADDRESS>
+    users:
+      - name: <USER'S_NAME>
+        sudoer: <BOOL>
+        ssh_keys:
+          - <YOUR_SSH_KEY_1>
+          - <YOUR_SSH_KEY_2>
 ```
 
-Then run the playbook without the '--check':
+## Executing the playbook
+
+After you have made changes to the `infrastructure_vars.yaml` to match your desired outcome run the following inside the cloned repository
 
 ```bash
-ansible-playbok plays/myplay.yaml
+ansible-playbook plays/ansible_head.yaml
 ```
 
-### Remove a VM
+## Removing a VM
 
-Remove the entry from 'vars.yaml'. Note that this will not automatically delete the VM from the cluster - you will need to either remove the resources via your Rancher GUI, or with 'kubectl delete'.
+To remove a machine you will need to either remove the resources via your Rancher GUI, or with by using kubectl.
 
-## How It Works
-
-1. The playbook loops over each VM defined in 'vars.yaml'.
-2. for each VM, it renders the cloud-config (vm_cc.j2) Jinja2 template and applies the resulting Kubernetes secret.
-3. It then renders the VM template (vm.j2) and applies it to the cluster.
-4. Re-running the playbook against existing, unchanged VMs produces no changes.
-
-##
