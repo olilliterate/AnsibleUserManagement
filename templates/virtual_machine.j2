@@ -2,7 +2,7 @@ apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
   annotations:
-    harvesterhci.io/volumeClaimTemplates: '[{"metadata":{"name":"{{ machine.name }}-rootdisk","annotations":{"harvesterhci.io/imageId":"harvester-public/image-{{ image.code }}","terraform-provider-harvester-auto-delete":"true"}},"spec":{"accessModes":["ReadWriteMany"],"resources":{"requests":{"storage":"{{ machine_values.volume_size }}Gi"}},"storageClassName":"longhorn-image-{{ image.code }}","volumeMode":"Block"}}]'
+    harvesterhci.io/volumeClaimTemplates: '[{"metadata":{"name":"{{ machine.name }}-rootdisk","annotations":{"harvesterhci.io/imageId":"harvester-public/image-{{ image.code }}","terraform-provider-harvester-auto-delete":"true"}},"spec":{"accessModes":["ReadWriteMany"],"resources":{"requests":{"storage":"{{ spec.volume_size }}Gi"}},"storageClassName":"longhorn-image-{{ image.code }}","volumeMode":"Block"}}]'
   name: {{ machine.name }}
   namespace: {{ k8s_namespace }}
 spec:
@@ -11,7 +11,7 @@ spec:
     spec:
       domain:
         cpu:
-          cores: {{ machine_values.cpu }}
+          cores: {{ spec.cpu }}
         devices:
           disks:
             - bootOrder: 1
@@ -28,14 +28,14 @@ spec:
         machine:
           type: q35
         memory:
-          guest: {{ machine_values.memory * 1024 }}Mi
+          guest: {{ spec.memory * 1024 }}Mi
         resources:
           limits:
-            cpu: '{{ machine_values.cpu }}'
-            memory: {{ machine_values.memory + 0.1 }}Gi
+            cpu: '{{ spec.cpu }}'
+            memory: {{ spec.memory + 0.1 }}Gi
           requests:
             cpu: 500m
-            memory: {{ machine_values.memory / 2 }}Gi
+            memory: {{ spec.memory / 2 }}Gi
       hostname: {{ machine.name }}
       networks:
         - multus:
