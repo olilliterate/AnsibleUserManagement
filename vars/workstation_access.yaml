@@ -1,0 +1,16 @@
+workstations:
+  workstation-1:
+    admins:
+      - rmhzdca
+    projects:
+      - project-2
+    users:
+      - rmhztau
+
+  workstation-2:
+    admins:
+      - rmhzbje
+    projects:
+      - project-1
+    users:
+      - rmhztau

@@ -5,12 +5,14 @@ users:
     ssh_keys: 
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK5Hk3diz+mHl++zzsZCmfcpdyfQ5K2d85ZdFFwvD3K4 ad\\rmhzdca@CS00116082
     shell: /bin/bash
+
   rmhzbje:
     name: Oliver Bjergfelt
     state: present
     ssh_keys: 
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGmqvUIMbj46+fzbPbMWwBa0vm+vIA/WHVtGJLodmye3 ad\\rmhzbje@CS00116083
     shell: /bin/bash
+    
   rmhztau:
     name: Tibor Auer
     state: present
