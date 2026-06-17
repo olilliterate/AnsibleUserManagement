@@ -3,7 +3,7 @@ namespaces:
   - fitp-dev-ns
 compose:
   ansible_user: "'service'"
-  ansible_ssh_common_args: "'-o ProxyJump=condenser -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'"
+  ansible_ssh_common_args: "'-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'"
 
 # To be replaced by labels in VM templates
 groups:

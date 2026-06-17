@@ -1,0 +1,47 @@
+- name: Configure Users, Projects and Admins on workstations 
+  hosts: workstations
+  become: true
+  vars_files: 
+    - ../vars/users.yaml
+    - ../vars/project.yaml
+    - ../vars/workstation_access.yaml
+
+  tasks:
+    - name: Test
+      ansible.builtin.debug:
+        var: ansible_facts.hostname
+
+    - name: Create required groups from projects
+      ansible.builtin.group:
+        name: "{{ item }}"
+        state: present
+      loop: "{{ projects }}"
+
+
+    - name: Create admin users
+      ansible.builtin.user:
+        name: "{{ item }}"
+        group: sudo
+      
+      loop: "{{ admins }}"
+    
+    - name: Add Admins SSH keys
+      ansible.posix.authorized_key:
+        user: "{{ item }}"
+        key: "users.{{ item }}.ssh_keys"      
+      loop: "{{ admins }}"
+      vars:
+        ssh_keys: "looup('vars')"
+    # for workstations:
+    #   create groups
+
+    #   for admins:
+    #     - name: Create admin users
+
+    #     - name: Add admin keys
+    #   for projects:
+    #     for project admins:
+
+    #     for project users:
+      
+    #   for regular users

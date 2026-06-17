@@ -1,12 +1,12 @@
-projects:
-  project-1:
+projects_details:
+  project_1:
     gid: 5000
     admins:
       - rmhzdca
     users: 
       - rmhzbje
       
-  project-2:
+  project_2:
     gid: 5001
     admins:
       - rmhzbje
