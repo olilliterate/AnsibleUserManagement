@@ -22,7 +22,7 @@
       vars:
         machine: "{{ item }}"
         root_user_name: "service"
-      loop: "{{ workstations }}"
+      loop: "{{ workstations.details }}"
       loop_control:
         label: "{{ item.name }}-cloud-config"
       
@@ -32,6 +32,7 @@
         file: ../tasks/create_workstation.yaml
       vars:
         machine: "{{ item }}"
-      loop: "{{ workstations }}"
+        spec: "{{ workstations.machine_values }}"
+      loop: "{{ workstations.details }}"
       loop_control:
         label: "{{ item.name }}-virtual-machine"

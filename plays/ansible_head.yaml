@@ -13,6 +13,7 @@
       vars:
         machine: "{{ ansible_head }}"
         root_user_name: "service"
+        spec: "{{ ansible_head.machine_values }}"
       block: 
         - name: Render cloud config
           ansible.builtin.template:
@@ -29,9 +30,6 @@
           ansible.builtin.template:
             src: ../templates/virtual_machine.j2
             dest: "../kube_resources/{{ machine.name }}_vm.yaml"
-          vars:
-            machine: "{{ ansible_head }}"
-            root_user_name: "service"
 
         - name: Push virtual machine to kubernetes cluster
           kubernetes.core.k8s:

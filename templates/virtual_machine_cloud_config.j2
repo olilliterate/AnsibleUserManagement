@@ -60,17 +60,6 @@ stringData:
 
     users:
 {% block user_setup %}
-{% for user in machine.users %}
-        - name: {{ user.name }}
-          lock_passwd: true 
-          shell: /bin/bash
-          groups: [ users, sudo, docker ]
-          sudo: ALL=(ALL) NOPASSWD:ALL 
-          ssh_authorized_keys: 
-{% for key in user.ssh_keys %}
-              - {{ key }}
-{% endfor %}
-{% endfor %}
 {% endblock %}
 
     ssh_pwauth: false

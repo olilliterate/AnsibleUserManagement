@@ -1,4 +1,17 @@
 {% extends 'virtual_machine_cloud_config.j2' %}
+{% block user_setup %}
+        - name: {{ root_user_name }}
+          lock_passwd: true 
+          shell: /bin/bash
+          groups: [ users, sudo, docker ]
+          sudo: ALL=(ALL) NOPASSWD:ALL 
+          ssh_authorized_keys: 
+{% for key in ansible_head.ssh_service_keys %}
+              - {{ key }}
+{% endfor %}
+{% endblock %}
+
+
 {% block run_cmd %}
 
       # ansible
