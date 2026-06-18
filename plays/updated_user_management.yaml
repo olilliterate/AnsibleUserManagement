@@ -3,45 +3,32 @@
   become: true
   vars_files: 
     - ../vars/users.yaml
-    - ../vars/project.yaml
+    - ../vars/projects.yaml
     - ../vars/workstation_access.yaml
 
   tasks:
-    - name: Test
-      ansible.builtin.debug:
-        var: ansible_facts.hostname
 
-    - name: Create required groups from projects
-      ansible.builtin.group:
-        name: "{{ item }}"
-        state: present
-      loop: "{{ projects }}"
-
-
-    - name: Create admin users
-      ansible.builtin.user:
-        name: "{{ item }}"
-        group: sudo
-      
-      loop: "{{ admins }}"
-    
-    - name: Add Admins SSH keys
-      ansible.posix.authorized_key:
-        user: "{{ item }}"
-        key: "users.{{ item }}.ssh_keys"      
+    - name: Admins
+      ansible.builtin.include_tasks: ../tasks/user_management/create_and_authorise_users.yaml
       loop: "{{ admins }}"
       vars:
-        ssh_keys: "looup('vars')"
-    # for workstations:
-    #   create groups
+        username: "{{ item }}"
+        ssh_keys: "{{ users[item].ssh_keys }}"
+        admin: true
 
-    #   for admins:
-    #     - name: Create admin users
-
-    #     - name: Add admin keys
-    #   for projects:
-    #     for project admins:
-
-    #     for project users:
-      
-    #   for regular users
+    - name: Projects
+      ansible.builtin.include_tasks: ../tasks/user_management/project_user_setup.yaml
+      loop: "{{ projects }}"
+      vars:
+        project_name: "{{ item }}"
+        project_admins: "{{ projects_details[item].admins }}"
+        project_users: "{{ projects_details[item].users }}"
+        
+    - name: Standard users
+      ansible.builtin.include_tasks: ../tasks/user_management/create_and_authorise_users.yaml
+      loop: "{{ reg_users }}"
+      vars:
+        username: "{{ item }}"
+        ssh_keys: "{{ users[item].ssh_keys }}"
+    
+    

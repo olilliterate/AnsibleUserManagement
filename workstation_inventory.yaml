@@ -4,14 +4,14 @@ workstations:
       admins:
       - rmhzdca
       projects:
-      - project-2
+      - project_2
       reg_users:
       - rmhztau
     10.134.54.16:
       admins:
         - rmhzbje
       projects:
-        - project-1
+        - project_1
       reg_users:
         - rmhztau
         

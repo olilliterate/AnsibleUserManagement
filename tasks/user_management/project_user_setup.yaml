@@ -1,0 +1,24 @@
+- name: Create project admins
+
+  ansible.builtin.include_tasks:
+    create_and_authorise_users.yaml
+  loop: "{{ project_admins }}"
+  loop_control:
+    loop_var: user_loop_item
+  vars:
+    username: "{{ user_loop_item }}"
+    ssh_keys: "{{ users[user_loop_item].ssh_keys }}"
+    admin: true
+    project: "{{ project_name }}"
+  
+- name: Create project users
+
+  ansible.builtin.include_tasks:
+    create_and_authorise_users.yaml
+  loop: "{{ project_users }}"
+  loop_control:
+    loop_var: user_loop_item
+  vars:
+    username: "{{ user_loop_item }}"
+    ssh_keys: "{{ users[user_loop_item].ssh_keys }}"
+    project: "{{ project_name }}"

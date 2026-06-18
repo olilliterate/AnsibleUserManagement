@@ -1,0 +1,36 @@
+# This tasks takes 4 parameters: 
+# - username (mandatory | string), 
+# - ssh_keys (mandatory | list of strings), 
+# - admin (optional | bool |default false) 
+# - project (optional | string)
+
+
+# Ensure a project exists for the user to be added to
+- name: Create group
+  ansible.builtin.group:
+    name: "{{ project }}"
+  when: project is defined
+
+
+- name: Create user account
+  ansible.builtin.user:
+    name: "{{ username }}"
+    #Set primary group for admins
+    group: "{{  admin | default(none) | ternary('sudo', omit, omit) }}"
+    #Add user to any projects if provided
+    groups: "{{ project | default('') }}"
+    # Lock password as access is provided by SSH
+    password_lock: true
+
+- name: Set SSH keys
+  ansible.posix.authorized_key:
+    user: "{{ username }}"
+    key: "{{ ssh_keys | join('\n') }}"
+    exclusive: true
+
+- name: Set up passwordless sudo for admins
+  ansible.builtin.copy:
+    content: "{{ username }} ALL=(ALL) NOPASSWD:ALL\n"
+    validate: "visudo -cf %s"
+    dest: "/etc/sudoers.d/{{ username }}"
+  when: admin is defined and admin is true
